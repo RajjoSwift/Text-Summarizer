@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickSum - Text Summarizer</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/mix-cache/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .main-container {
+            max-width: 900px;
+            margin-top: 3rem;
+            margin-bottom: 3rem;
+        }
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        #inputText {
+            resize: vertical;
+            min-height: 200px;
+        }
+        #outputContainer {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">QuickSum</span>
+        </div>
+    </nav>
+
+    <div class="container main-container flex-grow-1">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="mb-3 h2 text-center text-md-start">Instant Text Summarizer</h1>
+                <p class="text-muted mb-4 text-center text-md-start">Paste your multi-paragraph text below to generate a single, dense summary paragraph.</p>
+                
+                <div class="card p-4 mb-4">
+                    <form id="summarizerForm">
+                        <div class="mb-3">
+                            <label for="inputText" class="form-label fw-semibold">Source Text</label>
+                            <textarea class="form-control" id="inputText" placeholder="Paste your long paragraphs here..." required></textarea>
+                        </div>
+                        
+                        <div class="row g-3 align-items-center mb-3">
+                            <div class="col-auto">
+                                <label自动 for="summaryLength" class="col-form-label fw-semibold">Target Length:</label>
+                            </div>
+                            <div class="col-auto">
+                                <select class="form-select form-select-sm" id="summaryLength">
+                                    <option value="2">Short (2 Sentences)</option>
+                                    <option value="3" selected>Medium (3 Sentences)</option>
+                                    <option value="4">Long (4 Sentences)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <button type="button" id="clearBtn" class="btn btn-outline-secondary px-4">Clear</button>
+                            <button type="submit" class="btn btn-primary px-4">Summarize</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div id="outputContainer" class="card p-4 bg-white border-primary">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h5 mb-0 text-primary fw-bold">Summary</h2>
+                        <button id="copyBtn" class="btn btn-sm btn-outline-primary">Copy Text</button>
+                    </div>
+                    <p id="outputText" class="lead fs-6 mb-0 text-dark"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="bg-dark text-white-50 py-3 text-center mt-auto">
+        <div class="container">
+            <small>&copy; 2026 QuickSum. Built with Bootstrap.</small>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+
+    <script>
+        document.getElementById('summarizerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const text = document.getElementById('inputText').value.trim();
+            const sentenceCount = parseInt(document.getElementById('summaryLength').value);
+            
+            if (!text) return;
+
+            const summary = generateSummary(text, sentenceCount);
+            
+            document.getElementById('outputText').textContent = summary;
+            document.getElementById('outputContainer').style.display = 'block';
+            
+            // Scroll to output
+            document.getElementById('outputContainer').scrollIntoView({ behavior: 'smooth' });
+        });
+
+        document.getElementById('clearBtn').addEventListener('click', function() {
+            document.getElementById('inputText').value = '';
+            document.getElementById('outputContainer').style.display = 'none';
+            document.getElementById('outputText').textContent = '';
+        });
+
+        document.getElementById('copyBtn').addEventListener('click', function() {
+            const summaryText = document.getElementById('outputText').textContent;
+            navigator.clipboard.writeText(summaryText).then(() => {
+                const copyBtn = document.getElementById('copyBtn');
+                const originalText = copyBtn.textContent;
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.replace('btn-outline-primary', 'btn-success');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = originalText;
+                    copyBtn.classList.replace('btn-success', 'btn-outline-primary');
+                }, 2000);
+            });
+        });
+
+        function generateSummary(text, targetSentencesCount) {
+            // Split text into sentences using simple punctuation rules
+            const sentences = text.match(/[^.!?]+[.!?]+/g) || [text];
+            
+            if (sentences.length <= targetSentencesCount) {
+                return text.replace(/\s+/g, ' '); 
+            }
+
+            // List of common English stop words to ignore during frequency analysis
+            const stopWords = new Set(['the', 'is', 'at', 'which', 'on', 'and', 'a', 'an', 'to', 'in', 'of', 'for', 'with', 'it', 'that', 'by', 'as', 'this', 'are', 'was', 'were', 'be', 'from']);
+
+            // Count word frequencies
+            const wordFrequencies = {};
+            const words = text.toLowerCase().match(/\b\w+\b/g) || [];
+            
+            words.forEach(word => {
+                if (!stopWords.has(word)) {
+                    wordFrequencies[word] = (wordFrequencies[word] || 0) + 1;
+                }
+            });
+
+            // Score sentences based on word frequencies
+            const sentenceScores = [];
+            
+            sentences.forEach((sentence, index) => {
+                const sentenceWords = sentence.toLowerCase().match(/\b\w+\b/g) || [];
+                let score = 0;
+                
+                sentenceWords.forEach(word => {
+                    if (wordFrequencies[word]) {
+                        score += wordFrequencies[word];
+                    }
+                });
+
+                sentenceScores.push({
+                    text: sentence.trim(),
+                    score: score,
+                    originalIndex: index
+                });
+            });
+
+            // Sort sentences by score to find the most important ones
+            const topSentences = [...sentenceScores]
+                .sort((a, b) => b.score - a.score)
+                .slice(0, targetSentencesCount);
+
+            // Re-sort the selected sentences back into their original narrative order
+            topSentences.sort((a, b) => a.originalIndex - b.originalIndex);
+
+            // Join the sentences into a single continuous paragraph
+            return topSentences.map(s => s.text).join(' ');
+        }
+    </script>
+</body>
+</html>
